@@ -24,7 +24,7 @@ export const enhancePrompt = (userPrompt, language, framework, styling) => {
   switch (language. toLowerCase()) {
     case 'html':
       enhancedPrompt += `
-        Requirements:
+        Requirements: 
         - Use semantic HTML5 elements
         - Include proper meta tags
         - Make it responsive
@@ -110,19 +110,29 @@ export const enhancePrompt = (userPrompt, language, framework, styling) => {
  */
 export const generateCode = async (userPrompt, language, framework = 'none', styling = 'css') => {
   try {
-    // Use Gemini 2.5 Flash model
+    console.log('🤖 Gemini Service - Starting code generation.. .');
+    console.log('🤖 Language:', language, 'Framework:', framework, 'Styling:', styling);
+    
+    // Use Gemini 2. 5 Flash model
     const model = genAI. getGenerativeModel({ model: 'gemini-2.5-flash' });
 
     // Enhance the prompt
     const enhancedPrompt = enhancePrompt(userPrompt, language, framework, styling);
 
+    console.log('🤖 Gemini Service - Calling Gemini API...');
+    
     // Generate content
     const result = await model.generateContent(enhancedPrompt);
     const response = await result.response;
     let generatedCode = response.text();
 
+    console.log('🤖 Gemini Service - Received response, length:', generatedCode.length);
+
     // Clean up the response - remove markdown code blocks if present
     generatedCode = cleanCodeResponse(generatedCode);
+
+    console.log('✅ Gemini Service - Code cleaned, final length:', generatedCode.length);
+    console.log('✅ Gemini Service - First 100 chars:', generatedCode.substring(0, 100));
 
     return {
       success: true,
@@ -130,7 +140,8 @@ export const generateCode = async (userPrompt, language, framework = 'none', sty
       enhancedPrompt,
     };
   } catch (error) {
-    console.error('Gemini API Error:', error);
+    console.error('❌ Gemini Service - API Error:', error.message);
+    console.error('❌ Gemini Service - Full error:', error);
     throw new Error(`Failed to generate code: ${error.message}`);
   }
 };
@@ -216,7 +227,7 @@ Provide a well-structured explanation that a developer can easily understand.`;
       console.log('⚠️  Using Mock Code Explainer (Gemini API not configured)');
       const { MockCodeGenerator } = await import('../utils/mockCodeGen.js');
       return {
-        success: true,
+        success:  true,
         explanation: MockCodeGenerator.explainCode(code),
         warning: 'Using demo explanation. Configure Gemini API key for AI-powered explanations.',
       };
@@ -231,7 +242,7 @@ Provide a well-structured explanation that a developer can easily understand.`;
  */
 export const optimizeCode = async (code, language) => {
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+    const model = genAI. getGenerativeModel({ model: 'gemini-2.5-flash' });
 
     const prompt = `You are an expert ${language} developer specializing in code optimization. Analyze and optimize the following code for: 
 - Performance improvements
@@ -262,11 +273,11 @@ Return ONLY the optimized code without explanations or markdown formatting.`;
     
     if (error.message?.includes('API key') || error.status === 400) {
       console.log('⚠️  Using Mock Code Optimizer (Gemini API not configured)');
-      const { MockCodeGenerator } = await import('../utils/mockCodeGen. js');
+      const { MockCodeGenerator } = await import('../utils/mockCodeGen.js');
       return {
         success: true,
-        code:  MockCodeGenerator.optimizeCode(code),
-        warning: 'Using demo optimization. Configure Gemini API key for AI-powered optimization.',
+        code: MockCodeGenerator. optimizeCode(code),
+        warning: 'Using demo optimization.  Configure Gemini API key for AI-powered optimization.',
       };
     }
     
@@ -281,7 +292,7 @@ export const convertCode = async (code, fromLanguage, toLanguage) => {
   try {
     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
-    const prompt = `You are an expert programmer.  Convert the following ${fromLanguage} code to ${toLanguage}.  
+    const prompt = `You are an expert programmer. Convert the following ${fromLanguage} code to ${toLanguage}.  
 Maintain the same functionality and logic.  Use ${toLanguage} best practices and idioms. 
 
 ORIGINAL ${fromLanguage. toUpperCase()} CODE:

@@ -13,6 +13,14 @@ export const generateCode = async (req, res, next) => {
   try {
     const { prompt, language, framework, styling, title } = req.body;
 
+    console.log('🔥 Controller - Received request:', {
+      promptLength: prompt?. length,
+      language,
+      framework,
+      styling,
+      userId: req.user?.id
+    });
+
     // Generate code using Gemini
     const result = await geminiService.generateCode(
       prompt,
@@ -21,14 +29,17 @@ export const generateCode = async (req, res, next) => {
       styling || 'css'
     );
 
+    console.log('✅ Controller - Gemini returned code, length:', result.code?. length);
+
     // Save to code history
     let codeHistory;
     if (mongoose.connection.readyState !== 1) {
+      console.log('⚠️ Controller - Using MockDB (no database connection)');
       codeHistory = await MockDB.createCodeHistory({
-        user: req.user.id,
-        title: title || `${language} - ${prompt.substring(0, 50)}...`,
+        user: req.user. id,
+        title:  title || `${language} - ${prompt. substring(0, 50)}...`,
         language,
-        framework: framework || 'none',
+        framework:  framework || 'none',
         styling: styling || 'css',
         prompt,
         enhancedPrompt: result.enhancedPrompt,
@@ -36,8 +47,9 @@ export const generateCode = async (req, res, next) => {
         aiProvider: 'gemini',
       });
     } else {
+      console.log('✅ Controller - Saving to database');
       codeHistory = await CodeHistory.create({
-        userId: req.user.id,
+        userId: req.user. id,
         title: title || `${language} - ${prompt.substring(0, 50)}...`,
         language,
         framework: framework || 'none',
@@ -49,16 +61,26 @@ export const generateCode = async (req, res, next) => {
       });
     }
 
-    res.status(201).json({
-      success: true,
+    const responseData = {
+      success:  true,
       data: {
         code: result.code,
         historyId: codeHistory._id,
       },
       ...(result.warning && { warning: result.warning }),
+    };
+
+    console.log('📤 Controller - Sending response:', {
+      success: responseData.success,
+      codeLength: responseData.data.code?.length,
+      historyId: responseData.data.historyId?. toString(),
+      hasWarning: !!result. warning
     });
+
+    res.status(201).json(responseData);
   } catch (error) {
-    console.error('Generate code error:', error);
+    console.error('❌ Controller - Generate code error:', error.message);
+    console.error('❌ Controller - Error stack:', error.stack);
     next(error);
   }
 };
@@ -77,11 +99,11 @@ export const fixCode = async (req, res, next) => {
 
     // Log the error
     const errorLog = await ErrorLog.create({
-      userId: req.user.id,
+      userId: req.user. id,
       codeHistoryId: historyId || null,
       errorType: 'runtime',
       errorMessage: error,
-      codeSnippet: code.substring(0, 500),
+      codeSnippet: code. substring(0, 500),
       language,
       fixAttempted: true,
       fixSuccessful: true,
@@ -90,7 +112,7 @@ export const fixCode = async (req, res, next) => {
 
     // Update code history if historyId provided
     if (historyId) {
-      const codeHistory = await CodeHistory.findOne({
+      const codeHistory = await CodeHistory. findOne({
         _id: historyId,
         userId: req.user.id,
       });
@@ -108,7 +130,7 @@ export const fixCode = async (req, res, next) => {
     res.status(200).json({
       success: true,
       data: {
-        code: result.code,
+        code: result. code,
         errorLogId: errorLog._id,
       },
     });
@@ -122,7 +144,7 @@ export const fixCode = async (req, res, next) => {
         errorType: 'runtime',
         errorMessage: req.body.error,
         codeSnippet: req.body.code.substring(0, 500),
-        language: req.body.language,
+        language: req.body. language,
         fixAttempted: true,
         fixSuccessful: false,
       });
@@ -171,10 +193,10 @@ export const optimizeCode = async (req, res, next) => {
   try {
     const { code, language } = req.body;
 
-    if (!code || !language) {
-      return res.status(400).json({
+    if (!code || ! language) {
+      return res. status(400).json({
         success: false,
-        message: 'Code and language are required',
+        message:  'Code and language are required',
       });
     }
 
@@ -201,7 +223,7 @@ export const convertCode = async (req, res, next) => {
   try {
     const { code, fromLanguage, toLanguage } = req.body;
 
-    if (!code || !fromLanguage || !toLanguage) {
+    if (! code || !fromLanguage || ! toLanguage) {
       return res.status(400).json({
         success: false,
         message: 'Code, fromLanguage, and toLanguage are required',
@@ -213,7 +235,7 @@ export const convertCode = async (req, res, next) => {
     res.status(200).json({
       success: true,
       data: {
-        code: result.code,
+        code:  result.code,
       },
     });
   } catch (error) {
